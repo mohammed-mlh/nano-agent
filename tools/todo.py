@@ -87,10 +87,18 @@ def _find_todo_index_by_id(todos: list[dict[str, Any]], todo_id: int) -> int | N
     return None
 
 
-def add_todo(item: str) -> str:
+def add_todo(
+    item: str,
+    project: str = "",
+    priority: str = "medium",
+    note: str = "",
+) -> str:
     item = (item or "").strip()
     if not item:
         return "Error: 'item' cannot be empty"
+    normalized_priority = (priority or "medium").strip().lower()
+    if normalized_priority not in {"low", "medium", "high"}:
+        return "Error: 'priority' must be one of: low, medium, high"
 
     try:
         todos = load_todos()
@@ -101,10 +109,10 @@ def add_todo(item: str) -> str:
             {
                 "id": new_id,
                 "todo": item,
-                "project": "",
+                "project": (project or "").strip(),
                 "completed": False,
-                "priority": "medium",
-                "note": "",
+                "priority": normalized_priority,
+                "note": (note or "").strip(),
                 "date": now_iso,
                 "created_at": now_iso,
             }
