@@ -3,3 +3,4 @@ python-dotenv
 requests
 typer
 rich
+beautifulsoup4

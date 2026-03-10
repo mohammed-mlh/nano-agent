@@ -22,3 +22,5 @@ __pycache__/
 .env.production.local
 .env.development
 .env.test
+
+articles/*.txt
