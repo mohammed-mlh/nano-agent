@@ -217,8 +217,61 @@ def mark_completed(todo_id: int) -> str:
     return f"Invalid todo id {todo_id}. Use list_todos to get valid ids."
 
 
+def edit_todo(
+    todo_id: int,
+    todo: str | None = None,
+    project: str | None = None,
+    completed: bool | None = None,
+    priority: str | None = None,
+    note: str | None = None,
+    date: str | None = None,
+) -> str:
+    todos = load_todos()
+    index = _find_todo_index_by_id(todos, todo_id)
+    if index is None:
+        return f"Invalid todo id {todo_id}. Use list_todos to get valid ids."
+
+    has_updates = any(value is not None for value in [todo, project, completed, priority, note, date])
+    if not has_updates:
+        return "Error: provide at least one field to update"
+
+    target = todos[index]
+
+    if todo is not None:
+        todo_text = todo.strip()
+        if not todo_text:
+            return "Error: 'todo' cannot be empty"
+        target["todo"] = todo_text
+
+    if project is not None:
+        target["project"] = project.strip()
+
+    if completed is not None:
+        target["completed"] = bool(completed)
+
+    if priority is not None:
+        normalized_priority = priority.strip().lower()
+        if normalized_priority not in {"low", "medium", "high"}:
+            return "Error: 'priority' must be one of: low, medium, high"
+        target["priority"] = normalized_priority
+
+    if note is not None:
+        target["note"] = note.strip()
+
+    if date is not None:
+        try:
+            datetime.fromisoformat(date)
+        except ValueError:
+            return "Error: 'date' must be ISO format (e.g. 2026-03-09T13:49:32)"
+        target["date"] = date
+
+    save_todos(todos)
+    return f"Updated todo id {todo_id}"
+
+
 TOOL_FUNCTIONS = {
     "add_todo": add_todo,
+    "edit_todo": edit_todo,
     "mark_completed": mark_completed,
     "list_todos": list_todos,
     "remove_todo": remove_todo,

@@ -1,8 +1,15 @@
 from .weather import get_weather, TOOL_FUNCTIONS as WEATHER_TOOL_FUNCTIONS
-from .todo import add_todo, list_todos, remove_todo, mark_completed, TOOL_FUNCTIONS as TODO_TOOL_FUNCTIONS
+from .todo import (
+    add_todo,
+    edit_todo,
+    list_todos,
+    remove_todo,
+    mark_completed,
+    TOOL_FUNCTIONS as TODO_TOOL_FUNCTIONS,
+)
 from .calendar import list_calendar_events, TOOL_FUNCTIONS as CALENDAR_TOOL_FUNCTIONS
 
-ALL_TOOLS = [get_weather, add_todo, list_todos, mark_completed, remove_todo, list_calendar_events]
+ALL_TOOLS = [get_weather, add_todo, edit_todo, list_todos, mark_completed, remove_todo, list_calendar_events]
 
 TOOL_FUNCTIONS = {**WEATHER_TOOL_FUNCTIONS, **TODO_TOOL_FUNCTIONS, **CALENDAR_TOOL_FUNCTIONS}
 
