@@ -23,4 +23,8 @@ __pycache__/
 .env.development
 .env.test
 
+# Google OAuth / API credential files (never commit)
+client_secret*.json
+*googleusercontent*.json
+
 articles/*.txt
