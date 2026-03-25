@@ -9,8 +9,6 @@ load_dotenv()
 
 # Gemini Settings
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GOOGLE_CALENDAR_API_KEY = os.getenv("GOOGLE_CALENDAR_API_KEY")
-GOOGLE_CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID")
 DEFAULT_MODEL = "gemini-2.5-flash"
 
 # App Settings

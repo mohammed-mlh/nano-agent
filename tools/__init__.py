@@ -7,11 +7,10 @@ from .todo import (
     mark_completed,
     TOOL_FUNCTIONS as TODO_TOOL_FUNCTIONS,
 )
-from .calendar import list_calendar_events, TOOL_FUNCTIONS as CALENDAR_TOOL_FUNCTIONS
 
-ALL_TOOLS = [get_weather, add_todo, edit_todo, list_todos, mark_completed, remove_todo, list_calendar_events]
+ALL_TOOLS = [get_weather, add_todo, edit_todo, list_todos, mark_completed, remove_todo]
 
-TOOL_FUNCTIONS = {**WEATHER_TOOL_FUNCTIONS, **TODO_TOOL_FUNCTIONS, **CALENDAR_TOOL_FUNCTIONS}
+TOOL_FUNCTIONS = {**WEATHER_TOOL_FUNCTIONS, **TODO_TOOL_FUNCTIONS}
 
 
 def execute_tool(tool_name: str, tool_args: dict) -> str:

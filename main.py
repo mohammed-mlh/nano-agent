@@ -17,7 +17,6 @@ memory = ConversationMemory(max_messages=10)
 SYSTEM_PROMPT = """You are a helpful personal assistant. You have access to tools that can:
 - Get weather information
 - Manage a todo list
-- Read Google Calendar events from the configured calendar
 
 When you need to use a tool, respond with a function call.
 When you don't need tools, respond normally in natural language.
