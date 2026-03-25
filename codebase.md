@@ -25,6 +25,8 @@ __pycache__/
 .env.production.local
 .env.development
 .env.test
+
+articles/*.txt
 ```
 
 # config.py
@@ -41,6 +43,8 @@ load_dotenv()
 
 # Gemini Settings
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GOOGLE_CALENDAR_API_KEY = os.getenv("GOOGLE_CALENDAR_API_KEY")
+GOOGLE_CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID")
 DEFAULT_MODEL = "gemini-2.5-flash"
 
 # App Settings
@@ -50,6 +54,7 @@ TODO_FILE = "todo_list.json"
 # Validate
 if not GEMINI_API_KEY:
     raise ValueError("GEMINI_API_KEY not found in environment variables")
+
 ```
 
 # llm\__init__.py
@@ -309,6 +314,7 @@ memory = ConversationMemory(max_messages=10)
 SYSTEM_PROMPT = """You are a helpful personal assistant. You have access to tools that can:
 - Get weather information
 - Manage a todo list
+- Read Google Calendar events from the configured calendar
 
 When you need to use a tool, respond with a function call.
 When you don't need tools, respond normally in natural language.
@@ -390,6 +396,7 @@ if __name__ == "__main__":
         console.print("\n[yellow]Interrupted. Goodbye![/yellow]")
     except Exception as e:
         console.print(f"[red]Error: {e}[/red]")
+
 ```
 
 # memory\__init__.py
@@ -405,6 +412,10 @@ if __name__ == "__main__":
 Simple conversation memory - stores recent messages
 IDENTICAL to OpenAI version
 """
+
+
+# Base schema of messages:
+# {"role": "user", "content": "What's the weather in Rabat?"}                                                                          
 
 class ConversationMemory:
     def __init__(self, max_messages=10):
@@ -447,6 +458,8 @@ python-dotenv
 requests
 typer
 rich
+beautifulsoup4
+
 ```
 
 # todos.json
@@ -454,14 +467,114 @@ rich
 ```json
 [
   {
-    "item": "book flights",
+    "id": 210,
+    "todo": "Complete 1st Chapter of Fiqh Ibadata",
+    "project": "",
     "completed": false,
-    "created_at": "2026-03-05T22:53:41.202393"
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-09T13:49:32.995058",
+    "created_at": "2026-03-09T13:49:32.995058"
   },
   {
-    "item": "math homework",
+    "id": 336,
+    "todo": "Fix the last two bugs on BHL",
+    "project": "",
     "completed": true,
-    "created_at": "2026-03-05T23:41:07.750427"
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-09T13:49:33.432039",
+    "created_at": "2026-03-09T13:49:33.432039"
+  },
+  {
+    "id": 755,
+    "todo": "Generate voiceover and scenes for PD video #2",
+    "project": "",
+    "completed": true,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-09T13:49:33.913555",
+    "created_at": "2026-03-09T13:49:33.913555"
+  },
+  {
+    "id": 670,
+    "todo": "Create a plan for OBS project",
+    "project": "",
+    "completed": false,
+    "priority": "high",
+    "note": "",
+    "date": "2026-03-09T13:54:17.245667",
+    "created_at": "2026-03-09T13:54:17.245667"
+  },
+  {
+    "id": 341,
+    "todo": "Implement cloud-based storage for my data of Jarvis",
+    "project": "",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-09T13:54:17.763775",
+    "created_at": "2026-03-09T13:54:17.763775"
+  },
+  {
+    "id": 235,
+    "todo": "Improve the schema of todos of jarvis: add project, tags, date, id",
+    "project": "",
+    "completed": true,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-09T13:54:18.492734",
+    "created_at": "2026-03-09T13:54:18.492734"
+  },
+  {
+    "id": 616,
+    "todo": "Complete the website of GravixAgency",
+    "project": "Gravix",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-10T06:22:32.237737",
+    "created_at": "2026-03-10T06:22:32.237737"
+  },
+  {
+    "id": 234,
+    "todo": "Write the copy of the site",
+    "project": "Gravix",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-10T06:22:32.256257",
+    "created_at": "2026-03-10T06:22:32.256257"
+  },
+  {
+    "id": 722,
+    "todo": "Deploy the site to Netlify",
+    "project": "Gravix",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-10T06:22:32.268129",
+    "created_at": "2026-03-10T06:22:32.268129"
+  },
+  {
+    "id": 213,
+    "todo": "Add real email contact form",
+    "project": "Gravix",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-10T06:22:32.280713",
+    "created_at": "2026-03-10T06:22:32.280713"
+  },
+  {
+    "id": 922,
+    "todo": "Do homework",
+    "project": "",
+    "completed": false,
+    "priority": "medium",
+    "note": "",
+    "date": "2026-03-10T11:46:24.086849",
+    "created_at": "2026-03-10T11:46:24.086849"
   }
 ]
 ```
@@ -470,11 +583,19 @@ rich
 
 ```py
 from .weather import get_weather, TOOL_FUNCTIONS as WEATHER_TOOL_FUNCTIONS
-from .todo import add_todo, list_todos, remove_todo, mark_completed, TOOL_FUNCTIONS as TODO_TOOL_FUNCTIONS
+from .todo import (
+    add_todo,
+    edit_todo,
+    list_todos,
+    remove_todo,
+    mark_completed,
+    TOOL_FUNCTIONS as TODO_TOOL_FUNCTIONS,
+)
+from .calendar import list_calendar_events, TOOL_FUNCTIONS as CALENDAR_TOOL_FUNCTIONS
 
-ALL_TOOLS = [get_weather, add_todo, list_todos, mark_completed, remove_todo]
+ALL_TOOLS = [get_weather, add_todo, edit_todo, list_todos, mark_completed, remove_todo, list_calendar_events]
 
-TOOL_FUNCTIONS = {**WEATHER_TOOL_FUNCTIONS, **TODO_TOOL_FUNCTIONS}
+TOOL_FUNCTIONS = {**WEATHER_TOOL_FUNCTIONS, **TODO_TOOL_FUNCTIONS, **CALENDAR_TOOL_FUNCTIONS}
 
 
 def execute_tool(tool_name: str, tool_args: dict) -> str:
@@ -486,17 +607,137 @@ def execute_tool(tool_name: str, tool_args: dict) -> str:
         return func(**tool_args)
     except Exception as e:
         return f"Error: {e}"
+
+```
+
+# tools\calendar.py
+
+```py
+from datetime import datetime, timezone
+from urllib.parse import quote
+
+import requests
+
+from config import GOOGLE_CALENDAR_API_KEY, GOOGLE_CALENDAR_ID
+
+BASE_URL = "https://www.googleapis.com/calendar/v3"
+
+
+def list_calendar_events(
+    max_results: int = 10,
+    time_min: str | None = None,
+) -> str:
+    calendar_id = (GOOGLE_CALENDAR_ID or "").strip()
+    if not calendar_id:
+        return "Error: GOOGLE_CALENDAR_ID is not configured"
+
+    if not GOOGLE_CALENDAR_API_KEY:
+        return "Error: GOOGLE_CALENDAR_API_KEY is not configured"
+
+    if max_results < 1:
+        max_results = 1
+    if max_results > 50:
+        max_results = 50
+
+    if not time_min:
+        time_min = datetime.now(timezone.utc).isoformat()
+
+    try:
+        encoded_calendar_id = quote(calendar_id, safe="")
+        response = requests.get(
+            f"{BASE_URL}/calendars/{encoded_calendar_id}/events",
+            params={
+                "key": GOOGLE_CALENDAR_API_KEY,
+                "singleEvents": "true",
+                "orderBy": "startTime",
+                "timeMin": time_min,
+                "maxResults": max_results,
+            },
+            timeout=10,
+        )
+    except requests.exceptions.RequestException as e:
+        return f"Error: {e}"
+
+    if response.status_code != 200:
+        return f"Error: calendar service returned status {response.status_code} - {response.text}"
+
+    data = response.json()
+    items = data.get("items", [])
+    if not items:
+        return f"No upcoming events found for calendar '{calendar_id}'."
+
+    lines = []
+    for i, event in enumerate(items, start=1):
+        summary = str(event.get("summary") or "Untitled event")
+        start_data = event.get("start", {})
+        start_value = start_data.get("dateTime") or start_data.get("date") or "Unknown start"
+        lines.append(f"{i}. {summary} ({start_value})")
+
+    return "\n".join(lines)
+
+
+TOOL_FUNCTIONS = {
+    "list_calendar_events": list_calendar_events,
+}
+
 ```
 
 # tools\todo.py
 
 ```py
 import json
+import random
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 TODO_FILE = Path("todos.json")
+
+
+def _generate_unique_3_digit_id(existing_ids: set[int]) -> int:
+    for _ in range(1000):
+        candidate = random.randint(100, 999)
+        if candidate not in existing_ids:
+            return candidate
+    raise ValueError("Unable to generate a unique 3-digit id")
+
+
+def _normalize_todo(raw: dict[str, Any], existing_ids: set[int]) -> dict[str, Any]:
+    now_iso = datetime.now().isoformat()
+    created_at = str(raw.get("created_at") or now_iso)
+    date = str(raw.get("date") or now_iso)
+    todo_text = str(raw.get("todo") or raw.get("item") or "").strip()
+    completed = bool(raw.get("completed", False))
+    note = str(raw.get("note") or "")
+    project = str(raw.get("project") or "")
+    priority = str(raw.get("priority") or "medium").strip().lower()
+    if priority not in {"low", "medium", "high"}:
+        priority = "medium"
+
+    todo_id_raw = raw.get("id")
+
+    normalized_id: int
+    if (
+        isinstance(todo_id_raw, int)
+        and 100 <= todo_id_raw <= 999
+        and todo_id_raw not in existing_ids
+    ):
+        normalized_id = cast(int, todo_id_raw)
+    else:
+        normalized_id = _generate_unique_3_digit_id(existing_ids)
+
+    existing_ids.add(normalized_id)
+
+    return {
+        "id": normalized_id,
+        "todo": todo_text,
+        "project": project,
+        "completed": completed,
+        "priority": priority,
+        "note": note,
+        "date": date,
+        "created_at": created_at,
+    }
 
 
 def load_todos() -> list[dict[str, Any]]:
@@ -508,7 +749,13 @@ def load_todos() -> list[dict[str, Any]]:
             data = json.load(f)
 
         if isinstance(data, list):
-            return data
+            normalized: list[dict[str, Any]] = []
+            existing_ids: set[int] = set()
+            for raw in data:
+                if not isinstance(raw, dict):
+                    continue
+                normalized.append(_normalize_todo(raw, existing_ids))
+            return normalized
 
         return []
     except (json.JSONDecodeError, OSError):
@@ -520,67 +767,211 @@ def save_todos(todos: list[dict[str, Any]]) -> None:
         json.dump(todos, f, indent=2, ensure_ascii=False)
 
 
-def add_todo(item: str) -> str:
+def _find_todo_index_by_id(todos: list[dict[str, Any]], todo_id: int) -> int | None:
+    for index, todo in enumerate(todos):
+        if todo.get("id") == todo_id:
+            return index
+    return None
+
+
+def add_todo(
+    item: str,
+    project: str = "",
+    priority: str = "medium",
+    note: str = "",
+) -> str:
     item = (item or "").strip()
     if not item:
         return "Error: 'item' cannot be empty"
+    normalized_priority = (priority or "medium").strip().lower()
+    if normalized_priority not in {"low", "medium", "high"}:
+        return "Error: 'priority' must be one of: low, medium, high"
 
     try:
         todos = load_todos()
+        now_iso = datetime.now().isoformat()
+        existing_ids = {todo["id"] for todo in todos if isinstance(todo.get("id"), int)}
+        new_id = _generate_unique_3_digit_id(existing_ids)
         todos.append(
             {
-                "item": item,
+                "id": new_id,
+                "todo": item,
+                "project": (project or "").strip(),
                 "completed": False,
-                "created_at": datetime.now().isoformat(),
+                "priority": normalized_priority,
+                "note": (note or "").strip(),
+                "date": now_iso,
+                "created_at": now_iso,
             }
         )
         save_todos(todos)
-        return f"Todo item '{item}' added successfully"
+        return f"Todo item '{item}' added successfully with id {new_id}"
     except Exception as e:
         return f"Error: {e}"
 
 
-def remove_todo(number: int) -> str:
-  todos = load_todos()
-  if 1 <= number <= len(todos):
-    removed = todos.pop(number - 1)
-    save_todos(todos)
-    return f"Removed: {removed}" 
-  else:
-    return f"Invalid todo number. You have {len(todos)} items."
+def remove_todo(todo_id: int) -> str:
+    todos = load_todos()
+    index = _find_todo_index_by_id(todos, todo_id)
+    if index is not None:
+        removed = todos.pop(index)
+        save_todos(todos)
+        return f"Removed: {removed}"
+    return f"Invalid todo id {todo_id}. Use list_todos to get valid ids."
 
-def list_todos() -> str:
+
+def list_todos(
+    project: str | None = None,
+    completed: bool | None = None,
+    query: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> str:
     try:
         todos = load_todos()
         if not todos:
             return "No todos found"
 
+        filtered = todos
+
+        if project is not None:
+            project_filter = project.strip().lower()
+            filtered = [
+                todo
+                for todo in filtered
+                if str(todo.get("project") or "").strip().lower() == project_filter
+            ]
+
+        if completed is not None:
+            filtered = [todo for todo in filtered if bool(todo.get("completed", False)) == completed]
+
+        if query is not None:
+            q = query.strip().lower()
+            filtered = [
+                todo
+                for todo in filtered
+                if q in str(todo.get("todo") or "").lower() or q in str(todo.get("note") or "").lower()
+            ]
+
+        parsed_date_from = None
+        parsed_date_to = None
+        if date_from:
+            try:
+                parsed_date_from = datetime.fromisoformat(date_from)
+            except ValueError:
+                return "Error: 'date_from' must be ISO format (e.g. 2026-03-09T13:49:32)"
+        if date_to:
+            try:
+                parsed_date_to = datetime.fromisoformat(date_to)
+            except ValueError:
+                return "Error: 'date_to' must be ISO format (e.g. 2026-03-09T13:49:32)"
+
+        if parsed_date_from or parsed_date_to:
+            date_filtered: list[dict[str, Any]] = []
+            for todo in filtered:
+                raw_date = str(todo.get("date") or "")
+                try:
+                    todo_date = datetime.fromisoformat(raw_date)
+                except ValueError:
+                    continue
+                if parsed_date_from and todo_date < parsed_date_from:
+                    continue
+                if parsed_date_to and todo_date > parsed_date_to:
+                    continue
+                date_filtered.append(todo)
+            filtered = date_filtered
+
+        if not filtered:
+            return "No todos found for the given filters"
+
         lines = []
-        for i, todo in enumerate(todos, start=1):
-            item = str(todo.get("item", "Untitled"))
+        for todo in filtered:
+            item = str(todo.get("todo") or todo.get("item") or "Untitled")
             completed = bool(todo.get("completed", False))
-            status = "✅" if completed else "•"
-            lines.append(f"{i}. {status} {item}")
+            status = "[x]" if completed else "[ ]"
+            todo_id = todo.get("id")
+            todo_project = str(todo.get("project") or "")
+            todo_priority = str(todo.get("priority") or "medium")
+            lines.append(
+                f"id={todo_id} {status} {item} (project: {todo_project}, priority: {todo_priority})"
+            )
 
         return "\n".join(lines)
     except Exception as e:
         return f"Error: {e}"
 
-def mark_completed(number: int) -> str:
-  todos = load_todos()
-  if 1 <= number <= len(todos):
-    todos[number - 1]["completed"] = True
+
+def mark_completed(todo_id: int) -> str:
+    todos = load_todos()
+    index = _find_todo_index_by_id(todos, todo_id)
+    if index is not None:
+        todos[index]["completed"] = True
+        save_todos(todos)
+        item = todos[index].get("todo") or todos[index].get("item") or "Untitled"
+        return f"Marked as completed: {item}"
+    return f"Invalid todo id {todo_id}. Use list_todos to get valid ids."
+
+
+def edit_todo(
+    todo_id: int,
+    todo: str | None = None,
+    project: str | None = None,
+    completed: bool | None = None,
+    priority: str | None = None,
+    note: str | None = None,
+    date: str | None = None,
+) -> str:
+    todos = load_todos()
+    index = _find_todo_index_by_id(todos, todo_id)
+    if index is None:
+        return f"Invalid todo id {todo_id}. Use list_todos to get valid ids."
+
+    has_updates = any(value is not None for value in [todo, project, completed, priority, note, date])
+    if not has_updates:
+        return "Error: provide at least one field to update"
+
+    target = todos[index]
+
+    if todo is not None:
+        todo_text = todo.strip()
+        if not todo_text:
+            return "Error: 'todo' cannot be empty"
+        target["todo"] = todo_text
+
+    if project is not None:
+        target["project"] = project.strip()
+
+    if completed is not None:
+        target["completed"] = bool(completed)
+
+    if priority is not None:
+        normalized_priority = priority.strip().lower()
+        if normalized_priority not in {"low", "medium", "high"}:
+            return "Error: 'priority' must be one of: low, medium, high"
+        target["priority"] = normalized_priority
+
+    if note is not None:
+        target["note"] = note.strip()
+
+    if date is not None:
+        try:
+            datetime.fromisoformat(date)
+        except ValueError:
+            return "Error: 'date' must be ISO format (e.g. 2026-03-09T13:49:32)"
+        target["date"] = date
+
     save_todos(todos)
-    return f"Marked as completed: {todos[number - 1]['item']}"
-  else:
-    return f"Invalid todo number. You have {len(todos)} items."
+    return f"Updated todo id {todo_id}"
+
 
 TOOL_FUNCTIONS = {
-  "add_todo": add_todo,
-  "mark_completed": mark_completed,
-  "list_todos": list_todos,
-  "remove_todo": remove_todo
+    "add_todo": add_todo,
+    "edit_todo": edit_todo,
+    "mark_completed": mark_completed,
+    "list_todos": list_todos,
+    "remove_todo": remove_todo,
 }
+
 ```
 
 # tools\weather.py

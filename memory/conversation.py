@@ -3,6 +3,10 @@ Simple conversation memory - stores recent messages
 IDENTICAL to OpenAI version
 """
 
+
+# Base schema of messages:
+# {"role": "user", "content": "What's the weather in Rabat?"}                                                                          
+
 class ConversationMemory:
     def __init__(self, max_messages=10):
         self.messages = []

@@ -1,0 +1,10 @@
+.git/
+.venv/
+.mypy_cache/
+__pycache__/
+articles/
+codebase.md
+*.pyc
+*.pyo
+*.log
+*.tmp
